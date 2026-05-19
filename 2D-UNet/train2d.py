@@ -21,7 +21,8 @@ from utils import losses, val_2d
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--root_path', type=str, default='/home/tathuy24gb1/thien/NU/cyst/download/data', help='dataset root path')
+DEFAULT_DATA_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data'))
+parser.add_argument('--root_path', type=str, default=DEFAULT_DATA_ROOT, help='dataset root path')
 parser.add_argument('--exp', type=str, default='supervised', help='experiment name')
 parser.add_argument('--model', type=str, default='unet', help='model name')
 parser.add_argument('--max_iterations', type=int, default=30000)

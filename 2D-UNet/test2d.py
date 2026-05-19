@@ -11,7 +11,8 @@ from utils.val_2d import test_single_volume, calculate_metric_percase
 
 parser = argparse.ArgumentParser()
 
-parser.add_argument('--root_path', type=str, default='/home/tathuy24gb1/thien/NU/cyst/download/data', help='dataset root')
+DEFAULT_DATA_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data'))
+parser.add_argument('--root_path', type=str, default=DEFAULT_DATA_ROOT, help='dataset root')
 parser.add_argument('--exp', type=str, default='supervised', help='experiment name')
 parser.add_argument('--model', type=str, default='unet', help='model name')
 parser.add_argument('--num_classes', type=int, default=2)
@@ -51,6 +52,28 @@ def test_calculate_metric():
     with open(FLAGS.root_path + '/test.txt', 'r') as f:
         image_list = f.readlines()[1:]
 
+    def resolve_image_path(path):
+        if os.path.exists(path):
+            return path
+        return os.path.join(FLAGS.root_path, "images", os.path.basename(path))
+
+    def resolve_mask_path(path):
+        if os.path.exists(path):
+            return path
+        filename = os.path.basename(path)
+        candidate = os.path.join(FLAGS.root_path, "masks", filename)
+        if os.path.exists(candidate):
+            return candidate
+        image_id = filename.replace(".nii.gz", "").replace("cyst_", "")
+        if "_" in image_id:
+            prefix, number = image_id.split("_", 1)
+            number = number.lstrip("0") or "0"
+            fallback_name = f"cyst_{prefix}_{number}.nii.gz"
+            fallback = os.path.join(FLAGS.root_path, "masks", fallback_name)
+            if os.path.exists(fallback):
+                return fallback
+        return candidate
+
     image_list = [item.strip().split(',') for item in image_list]
 
     total_metric = 0
@@ -59,6 +82,8 @@ def test_calculate_metric():
     for sample in loader:
 
         image_path, mask_path = sample
+        image_path = resolve_image_path(image_path)
+        mask_path = resolve_mask_path(mask_path)
 
         image = nib.load(image_path).get_fdata()
         label = nib.load(mask_path).get_fdata()

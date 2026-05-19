@@ -31,7 +31,12 @@ class Cyst2D(Dataset):
         with open(txt_file, 'r') as f:
             lines = f.readlines()[1:]
 
-        self.sample_list = [item.strip().split(',') for item in lines]
+        self.sample_list = []
+        for item in lines:
+            image_path, mask_path = item.strip().split(',')
+            image_path = self._resolve_image_path(image_path)
+            mask_path = self._resolve_mask_path(mask_path)
+            self.sample_list.append((image_path, mask_path))
 
         if split == 'train':
         # convert 3D volumes into slice index list
@@ -45,6 +50,30 @@ class Cyst2D(Dataset):
                     self.slice_list.append((image_path, mask_path, z))
 
         print("total {} slices".format(len(self.slice_list)))
+
+    def _resolve_image_path(self, path):
+        if os.path.exists(path):
+            return path
+        return os.path.join(self._base_dir, "images", os.path.basename(path))
+
+    def _resolve_mask_path(self, path):
+        if os.path.exists(path):
+            return path
+        filename = os.path.basename(path)
+        candidate = os.path.join(self._base_dir, "masks", filename)
+        if os.path.exists(candidate):
+            return candidate
+
+        image_id = os.path.basename(path).replace(".nii.gz", "")
+        image_id = image_id.replace("cyst_", "")
+        if "_" in image_id:
+            prefix, number = image_id.split("_", 1)
+            number = number.lstrip("0") or "0"
+            fallback_name = f"cyst_{prefix}_{number}.nii.gz"
+            fallback = os.path.join(self._base_dir, "masks", fallback_name)
+            if os.path.exists(fallback):
+                return fallback
+        return candidate
 
     def __len__(self):
         if self.split == 'val':
